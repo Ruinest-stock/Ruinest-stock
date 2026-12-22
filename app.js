@@ -42,10 +42,34 @@ async function refresh() {
 }
 function renderInventory() {
   const body=$("inventoryRows");
-  if(!inventory.length){body.innerHTML='<tr><td colspan="5" class="empty">Belum ada stok. Tekan “Tambah stok” untuk mulai.</td></tr>';return;}
-  body.innerHTML=inventory.map(item=>`<tr><td>${escapeHtml(item.model)}</td><td>${escapeHtml(item.color)}</td><td><span class="pill">${escapeHtml(item.size)}</span></td><td class="stock-number">${item.stock}</td><td><button class="button small secondary" data-restock="${item.id}">+ Tambah</button></td></tr>`).join("");
-  body.querySelectorAll("[data-restock]").forEach(btn=>btn.addEventListener("click",()=>addMoreStock(btn.dataset.restock)));
+  if(!inventory.length){body.innerHTML='<tr><td colspan="7" class="empty">Belum ada stok. Tekan “Tambah stok” untuk mulai.</td></tr>';return;}
+  const sizes=["S","M","L","XL"];
+  const groups=new Map();
+  inventory.forEach(item=>{
+    const key=JSON.stringify([item.model,item.color]);
+    if(!groups.has(key)) groups.set(key,{model:item.model,color:item.color,items:{}});
+    groups.get(key).items[item.size]=item;
+  });
+  body.innerHTML=[...groups.values()].map(group=>{
+    const cells=sizes.map(size=>{
+      const item=group.items[size];
+      return `<td class="stock-number">${item?Number(item.stock):'<span class="muted-dash">—</span>'}</td>`;
+    }).join("");
+    return `<tr><td>${escapeHtml(group.model)}</td><td>${escapeHtml(group.color)}</td>${cells}<td><button class="button small secondary" data-restock-group="${escapeHtml(JSON.stringify([group.model,group.color]))}">+ Tambah</button></td></tr>`;
+  }).join("");
+  body.querySelectorAll("[data-restock-group]").forEach(btn=>btn.addEventListener("click",()=>{
+    const [model,color]=JSON.parse(btn.dataset.restockGroup);
+    openStockForm(model,color);
+  }));
 }
+function openStockForm(model="",color="") {
+  $("stockForm").hidden=false;
+  $("stockModel").value=model;
+  $("stockColor").value=color;
+  ["S","M","L","XL"].forEach(size=>$("stock"+size).value=0);
+  $("stockModel").focus();
+}
+
 function renderSaleOptions() {
   const select=$("saleProduct");
   const old=select.value;
@@ -71,15 +95,7 @@ function updateAvailable() {
   $("availableStock").textContent=item?item.stock+" unit":"—";
   $("saleQty").max=item?item.stock:1;
 }
-async function addMoreStock(id) {
-  const item=inventory.find(i=>i.id===id); if(!item)return;
-  const raw=prompt(`Tambah berapa unit untuk ${item.model} / ${item.color} / ${item.size}?`);
-  if(raw===null)return;
-  const amount=Number(raw);
-  if(!Number.isInteger(amount)||amount<1){alert("Masukkan jumlah bilangan bulat minimal 1.");return;}
-  const {error}=await supabase.from("products").update({stock:item.stock+amount}).eq("id",id);
-  if(error) message("globalMessage",error.message,true); else await refresh();
-}
+
 $("authForm").addEventListener("submit",async e=>{
   e.preventDefault(); if(!configured)return;
   message("authMessage","Sedang masuk…");
@@ -87,18 +103,29 @@ $("authForm").addEventListener("submit",async e=>{
   if(error)message("authMessage",error.message,true); else showApp(data.user);
 });
 $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();showAuth();});
-$("showAddForm").addEventListener("click",()=>{$("stockForm").hidden=false;$("stockModel").focus();});
+$("showAddForm").addEventListener("click",()=>openStockForm());
 $("cancelStock").addEventListener("click",()=>{$("stockForm").reset();$("stockForm").hidden=true;});
 $("stockForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const model=$("stockModel").value.trim(), color=$("stockColor").value.trim(), size=$("stockSize").value, qty=Number($("stockQty").value);
-  if(!model||!color||!Number.isInteger(qty)||qty<1)return;
-  const existing=inventory.find(i=>i.model.toLowerCase()===model.toLowerCase()&&i.color.toLowerCase()===color.toLowerCase()&&i.size===size);
-  let result;
-  if(existing) result=await supabase.from("products").update({stock:existing.stock+qty}).eq("id",existing.id);
-  else result=await supabase.from("products").insert({owner_id:currentUser.id,model,color,size,stock:qty});
-  if(result.error){message("globalMessage",result.error.message,true);return;}
-  $("stockForm").reset();$("stockForm").hidden=true;await refresh();
+  const model=$("stockModel").value.trim(), color=$("stockColor").value.trim();
+  if(!model||!color)return;
+  const sizes=["S","M","L","XL"];
+  const additions=sizes.map(size=>({size,qty:Number($("stock"+size).value)}));
+  if(additions.some(x=>!Number.isInteger(x.qty)||x.qty<0)){
+    message("globalMessage","Isi jumlah ukuran dengan angka 0 atau lebih.",true);return;
+  }
+  if(!additions.some(x=>x.qty>0)){
+    message("globalMessage","Masukkan minimal satu jumlah stok ukuran S, M, L, atau XL.",true);return;
+  }
+  for(const {size,qty} of additions){
+    if(qty===0)continue;
+    const existing=inventory.find(i=>i.model.toLowerCase()===model.toLowerCase()&&i.color.toLowerCase()===color.toLowerCase()&&i.size===size);
+    const result=existing
+      ? await supabase.from("products").update({stock:Number(existing.stock)+qty}).eq("id",existing.id)
+      : await supabase.from("products").insert({owner_id:currentUser.id,model,color,size,stock:qty});
+    if(result.error){message("globalMessage",`Gagal menyimpan ukuran ${size}: ${result.error.message}`,true);await refresh();return;}
+  }
+  $("stockForm").reset();["S","M","L","XL"].forEach(size=>$("stock"+size).value=0);$("stockForm").hidden=true;await refresh();
 });
 $("saleProduct").addEventListener("change",updateAvailable);
 $("saleForm").addEventListener("submit",async e=>{
