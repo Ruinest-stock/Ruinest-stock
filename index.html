@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="Aplikasi stok dan penjualan RUINEST">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <title>RUINEST — Stok & Penjualan</title>
+</head>
+<body>
+  <div id="authView" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand-mark">RUINEST</div>
+      <p class="eyebrow">INVENTORY & SALES</p>
+      <h1>Masuk ke akun toko</h1>
+      <p class="muted">Data stok dan penjualan tersimpan online dan bisa dibuka dari perangkat lain.</p>
+      <form id="authForm">
+        <label>Email<input id="email" type="email" autocomplete="email" required placeholder="nama@email.com"></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Minimal 6 karakter"></label>
+        <div class="auth-actions">
+          <button class="button primary" type="submit" id="loginBtn">Masuk</button>
+          
+        </div>
+      </form>
+      <p id="authMessage" class="message" role="status"></p>
+      <p class="tiny muted">Gunakan akun RUINEST yang sudah dibuat di Supabase. Jangan bagikan password atau kode verifikasi.</p>
+    </section>
+  </div>
+
+  <div id="appView" hidden>
+    <header class="topbar">
+      <a class="brand" href="#">RUINEST<span>STOCK & SALES</span></a>
+      <div class="top-actions"><span id="userEmail" class="user-email"></span><button id="logoutBtn" class="button small secondary">Keluar</button></div>
+    </header>
+    <main class="container">
+      <section class="page-heading">
+        <div><p class="eyebrow">DASHBOARD</p><h1>Stok & Penjualan</h1><p class="muted">Kelola persediaan dan catat penjualan dalam satu tempat.</p></div>
+        <div class="date-chip" id="todayLabel"></div>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat-card"><span>Total unit tersedia</span><strong id="totalStock">0</strong></article>
+        <article class="stat-card"><span>Terjual hari ini</span><strong id="soldToday">0</strong></article>
+        <article class="stat-card"><span>Penjualan Shopee</span><strong id="shopeeTotal">0</strong><small>unit</small></article>
+        <article class="stat-card"><span>Penjualan TikTok Seller</span><strong id="tiktokTotal">0</strong><small>unit</small></article>
+      </section>
+
+      <nav class="tabs" aria-label="Menu aplikasi">
+        <button class="tab active" data-tab="inventory">Persediaan</button>
+        <button class="tab" data-tab="sale">Catat penjualan</button>
+        <button class="tab" data-tab="history">Riwayat</button>
+      </nav>
+
+      <section id="inventoryPanel" class="panel">
+        <div class="panel-head"><div><h2>Daftar stok</h2><p class="muted">Setiap kombinasi model, warna, dan ukuran dicatat terpisah.</p></div><button id="showAddForm" class="button primary">+ Tambah stok</button></div>
+        <form id="stockForm" class="inline-form" hidden>
+          <label>Model<input id="stockModel" required placeholder="Contoh: Basic Tee"></label>
+          <label>Warna<input id="stockColor" required placeholder="Contoh: Black"></label>
+          <label>Ukuran<select id="stockSize"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select></label>
+          <label>Jumlah<input id="stockQty" type="number" min="1" step="1" required placeholder="0"></label>
+          <div class="form-buttons"><button class="button primary" type="submit">Simpan stok</button><button class="button secondary" type="button" id="cancelStock">Batal</button></div>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Model</th><th>Warna</th><th>Ukuran</th><th>Stok</th><th></th></tr></thead><tbody id="inventoryRows"><tr><td colspan="5" class="empty">Memuat data…</td></tr></tbody></table></div>
+      </section>
+
+      <section id="salePanel" class="panel" hidden>
+        <div class="panel-head"><div><h2>Catat produk terjual</h2><p class="muted">Pilih barang, platform, dan jumlah. Stok akan berkurang otomatis.</p></div></div>
+        <form id="saleForm" class="sale-form">
+          <div class="platform-choice">
+            <label class="platform-option"><input type="radio" name="platform" value="Shopee" checked><span>SHOPEE</span></label>
+            <label class="platform-option"><input type="radio" name="platform" value="TikTok Seller"><span>TIKTOK SELLER</span></label>
+          </div>
+          <label>Produk<select id="saleProduct" required><option value="">Pilih model / warna / ukuran</option></select></label>
+          <label>Jumlah terjual<input id="saleQty" type="number" min="1" step="1" value="1" required></label>
+          <div class="sale-summary"><span>Stok tersedia</span><strong id="availableStock">—</strong></div>
+          <button class="button primary confirm-button" type="submit">Konfirmasi penjualan</button>
+          <p id="saleMessage" class="message" role="status"></p>
+        </form>
+      </section>
+
+      <section id="historyPanel" class="panel" hidden>
+        <div class="panel-head"><div><h2>Riwayat penjualan</h2><p class="muted">Tanggal dicatat otomatis saat transaksi disimpan.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Tanggal & waktu</th><th>Platform</th><th>Produk</th><th>Jumlah</th></tr></thead><tbody id="historyRows"><tr><td colspan="4" class="empty">Belum ada transaksi.</td></tr></tbody></table></div>
+      </section>
+      <p id="globalMessage" class="message" role="status"></p>
+      <footer>RUINEST · Inventory & Sales</footer>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
