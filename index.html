@@ -54,15 +54,17 @@
       </nav>
 
       <section id="inventoryPanel" class="panel">
-        <div class="panel-head"><div><h2>Daftar stok</h2><p class="muted">Setiap kombinasi model, warna, dan ukuran dicatat terpisah.</p></div><button id="showAddForm" class="button primary">+ Tambah stok</button></div>
-        <form id="stockForm" class="inline-form" hidden>
+        <div class="panel-head"><div><h2>Daftar stok</h2><p class="muted">Satu baris untuk setiap model dan warna; stok ukuran S, M, L, dan XL terlihat berdampingan.</p></div><button id="showAddForm" class="button primary">+ Tambah stok</button></div>
+        <form id="stockForm" class="inline-form size-grid-form" hidden>
           <label>Model<input id="stockModel" required placeholder="Contoh: Basic Tee"></label>
           <label>Warna<input id="stockColor" required placeholder="Contoh: Black"></label>
-          <label>Ukuran<select id="stockSize"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select></label>
-          <label>Jumlah<input id="stockQty" type="number" min="1" step="1" required placeholder="0"></label>
+          <label>Ukuran S<input id="stockS" type="number" min="0" step="1" value="0"></label>
+          <label>Ukuran M<input id="stockM" type="number" min="0" step="1" value="0"></label>
+          <label>Ukuran L<input id="stockL" type="number" min="0" step="1" value="0"></label>
+          <label>Ukuran XL<input id="stockXL" type="number" min="0" step="1" value="0"></label>
           <div class="form-buttons"><button class="button primary" type="submit">Simpan stok</button><button class="button secondary" type="button" id="cancelStock">Batal</button></div>
         </form>
-        <div class="table-wrap"><table><thead><tr><th>Model</th><th>Warna</th><th>Ukuran</th><th>Stok</th><th></th></tr></thead><tbody id="inventoryRows"><tr><td colspan="5" class="empty">Memuat data…</td></tr></tbody></table></div>
+        <div class="table-wrap"><table class="inventory-table"><thead><tr><th>Model</th><th>Warna</th><th>S</th><th>M</th><th>L</th><th>XL</th><th></th></tr></thead><tbody id="inventoryRows"><tr><td colspan="7" class="empty">Memuat data…</td></tr></tbody></table></div>
       </section>
 
       <section id="salePanel" class="panel" hidden>
